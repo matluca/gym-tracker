@@ -1,41 +1,35 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 
-	import SetEditor from '#lib/components/SetEditor.svelte';
+	import CalendarView from '#lib/components/CalendarView.svelte';
+	import DaySets from '#lib/components/DaySets.svelte';
 	import { auth } from '#lib/firebase/auth.svelte.js';
 	import { isConfigured } from '#lib/firebase/client.js';
 	import {
 		buildExerciseOptions,
-		exerciseHref,
-		exerciseLabel,
 		subscribeToExercises
 	} from '#lib/firebase/exercises.js';
-	import {
-		deleteWorkout,
-		subscribeToHistory,
-		type HistoryWindow,
-		type Workout
-	} from '#lib/firebase/workouts.js';
+	import { subscribeToHistory, type HistoryWindow } from '#lib/firebase/workouts.js';
 	import { toLocalDateString } from '#lib/dates.js';
 	import { i18n } from '#lib/i18n.svelte.js';
-	import { bestSet, byExercise, toSessions } from '#lib/progress.js';
+	import { byExercise, toSessions } from '#lib/progress.js';
 
 	/** Sets fetched per "Load older" — roughly a month of normal training. */
 	const PAGE = 200;
 
 	const t = $derived(i18n.t);
 
+	let view = $state<'list' | 'calendar'>('list');
 	let max = $state(PAGE);
 	let history = $state<HistoryWindow | null>(null);
 	let loadingMore = $state(false);
 	let error = $state<string | null>(null);
 	const expanded = new SvelteSet<string>();
-	let editingId = $state<string | null>(null);
 	let customExercises = $state<string[]>([]);
 
 	$effect(() => {
 		const uid = auth.user?.uid;
-		if (!uid) return;
+		if (!uid || view !== 'list') return;
 		return subscribeToExercises(
 			uid,
 			(names) => (customExercises = names),
@@ -45,7 +39,7 @@
 
 	$effect(() => {
 		const uid = auth.user?.uid;
-		if (!uid) return;
+		if (!uid || view !== 'list') return;
 
 		return subscribeToHistory(
 			uid,
@@ -83,10 +77,6 @@
 		)
 	);
 
-	function startEdit(workout: Workout) {
-		editingId = workout.id;
-	}
-
 	const dayFormat = $derived(
 		new Intl.DateTimeFormat(i18n.locale, {
 			weekday: 'short',
@@ -95,8 +85,6 @@
 			year: 'numeric'
 		})
 	);
-	const timeFormat = $derived(new Intl.DateTimeFormat(i18n.locale, i18n.timeStyle));
-	const number = $derived(new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 1 }));
 
 	function toggle(key: string) {
 		if (expanded.has(key)) expanded.delete(key);
@@ -106,16 +94,6 @@
 	function loadOlder() {
 		loadingMore = true;
 		max += PAGE;
-	}
-
-	async function handleDelete(id: string) {
-		const uid = auth.user?.uid;
-		if (!uid) return;
-		try {
-			await deleteWorkout(uid, id);
-		} catch (e) {
-			error = e instanceof Error ? e.message : String(e);
-		}
 	}
 </script>
 
@@ -135,100 +113,65 @@
 	{:else if auth.loading || (!history && !error)}
 		<p class="muted">{auth.loading ? t.signingIn : t.loading}</p>
 	{:else}
-		{#if error}
-			<p class="error">{error}</p>
-		{/if}
+		<div class="views" role="group" aria-label={t.historyTitle}>
+			<button type="button" aria-pressed={view === 'list'} onclick={() => (view = 'list')}>
+				{t.viewList}
+			</button>
+			<button type="button" aria-pressed={view === 'calendar'} onclick={() => (view = 'calendar')}>
+				{t.viewCalendar}
+			</button>
+		</div>
 
-		{#if days.length === 0 && !hasMore}
-			<section class="card">
-				<p class="muted">{t.noTrainingDays}</p>
-			</section>
+		{#if view === 'calendar'}
+			<CalendarView />
+		{:else if !history && !error}
+			<p class="muted">{t.loading}</p>
 		{:else}
-			<ol class="days">
-				{#each days as day (day.key)}
-					{@const open = expanded.has(day.key)}
-					<li class="card">
-						<button
-							type="button"
-							class="day-head"
-							aria-expanded={open}
-							aria-controls="day-{day.key}"
-							onclick={() => toggle(day.key)}
-						>
-							<time datetime={day.key}>{dayFormat.format(day.day)}</time>
-							<span class="muted">
-								{t.exerciseCount(day.groups.length)} · {t.setCount(day.sets.length)}
-							</span>
-							<svg class="chevron" class:open viewBox="0 0 20 20" aria-hidden="true">
-								<path d="M5 7.5 10 12.5 15 7.5" />
-							</svg>
-							<span class="visually-hidden">{open ? t.hideSets : t.showSets}</span>
-						</button>
+			{#if error}
+				<p class="error">{error}</p>
+			{/if}
 
-						<ul class="exercises" id="day-{day.key}">
-							{#each day.groups as group (group.exercise)}
-								{@const name = exerciseLabel(group.exercise, i18n.locale)}
-								{@const top = bestSet(group.sets)}
-								<li>
-									<div class="exercise-row">
-										<a class="exercise" href={exerciseHref(group.exercise)} aria-label={t.viewHistory(name)}>
-											{name}
-										</a>
-										<span class="summary">
-											{t.setCount(group.sets.length)} · {t.best}
-											<strong>{number.format(top.weight)} kg × {top.reps}</strong>
-										</span>
-									</div>
+			{#if days.length === 0 && !hasMore}
+				<section class="card">
+					<p class="muted">{t.noTrainingDays}</p>
+				</section>
+			{:else}
+				<ol class="days">
+					{#each days as day (day.key)}
+						{@const open = expanded.has(day.key)}
+						<li class="card">
+							<button
+								type="button"
+								class="day-head"
+								aria-expanded={open}
+								aria-controls="day-{day.key}"
+								onclick={() => toggle(day.key)}
+							>
+								<time datetime={day.key}>{dayFormat.format(day.day)}</time>
+								<span class="muted">
+									{t.exerciseCount(day.groups.length)} · {t.setCount(day.sets.length)}
+								</span>
+								<svg class="chevron" class:open viewBox="0 0 20 20" aria-hidden="true">
+									<path d="M5 7.5 10 12.5 15 7.5" />
+								</svg>
+								<span class="visually-hidden">{open ? t.hideSets : t.showSets}</span>
+							</button>
 
-									{#if open}
-										<ul class="sets">
-											{#each group.sets as set (set.id)}
-												<li class:editing={editingId === set.id}>
-													{#if editingId === set.id}
-														{#key set.id}
-															<SetEditor
-																workout={set}
-																options={exerciseOptions}
-																onDone={() => (editingId = null)}
-															/>
-														{/key}
-													{:else}
-														<span class="set-main">{number.format(set.weight)} kg × {set.reps}</span>
-														<time class="set-time">
-															{set.date ? timeFormat.format(set.date) : t.syncing}
-														</time>
-														<button
-															type="button"
-															class="edit"
-															onclick={() => startEdit(set)}
-															aria-label={t.editSet(name)}
-														>
-															{t.edit}
-														</button>
-														<button
-															type="button"
-															class="delete"
-															onclick={() => handleDelete(set.id)}
-															aria-label={t.deleteSet(name)}
-														>
-															{t.delete}
-														</button>
-													{/if}
-												</li>
-											{/each}
-										</ul>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					</li>
-				{/each}
-			</ol>
+							<DaySets
+								id="day-{day.key}"
+								groups={day.groups}
+								options={exerciseOptions}
+								showSets={open}
+							/>
+						</li>
+					{/each}
+				</ol>
 
-			{#if hasMore}
-				<button type="button" class="more" onclick={loadOlder} disabled={loadingMore}>
-					{loadingMore ? t.loading : t.loadOlder}
-				</button>
+				{#if hasMore}
+					<button type="button" class="more" onclick={loadOlder} disabled={loadingMore}>
+						{loadingMore ? t.loading : t.loadOlder}
+					</button>
+				{/if}
 			{/if}
 		{/if}
 	{/if}
@@ -252,6 +195,34 @@
 	h1 {
 		font-size: 1.5rem;
 		margin: 0;
+	}
+
+	.views {
+		display: flex;
+		gap: 0.35rem;
+		margin-bottom: 1rem;
+	}
+
+	.views button {
+		padding: 0.3rem 0.75rem;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: 0.9rem;
+		border: 1px solid #2d333d;
+		border-radius: 0.5rem;
+		cursor: pointer;
+		opacity: 0.55;
+	}
+
+	.views button[aria-pressed='true'] {
+		opacity: 1;
+		border-color: #4c8dff;
+	}
+
+	.views button:focus-visible {
+		outline: 2px solid #4c8dff;
+		outline-offset: 2px;
 	}
 
 	.card {
@@ -313,104 +284,6 @@
 
 	.chevron.open {
 		transform: rotate(180deg);
-	}
-
-	.exercises,
-	.sets {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
-	.exercises {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.exercise-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.1rem 0.75rem;
-	}
-
-	.exercise {
-		font-weight: 600;
-		color: inherit;
-		text-decoration: underline;
-		text-decoration-color: #4a525e;
-		text-underline-offset: 0.2em;
-	}
-
-	.exercise:hover {
-		text-decoration-color: #4c8dff;
-	}
-
-	.summary {
-		font-size: 0.8rem;
-		color: #78818c;
-	}
-
-	.summary strong {
-		color: #c3c9d1;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.sets {
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-		margin-top: 0.4rem;
-	}
-
-	.sets li {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.35rem 0.35rem 0.35rem 0.75rem;
-		background: #0f1115;
-		border: 1px solid #252a33;
-		border-radius: 0.5rem;
-	}
-
-	.set-main {
-		color: #c3c9d1;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.set-time {
-		margin-left: auto;
-		font-size: 0.75rem;
-		color: #78818c;
-	}
-
-	.sets li.editing {
-		display: block;
-	}
-
-	.edit {
-		background: transparent;
-		color: #4c8dff;
-		border: 1px solid #243454;
-		border-radius: 0.5rem;
-		padding: 0.3rem 0.55rem;
-		font-size: 0.8rem;
-		font-family: inherit;
-		cursor: pointer;
-	}
-
-	.delete {
-		background: transparent;
-		color: #ff8080;
-		border: 1px solid #45262a;
-		border-radius: 0.5rem;
-		padding: 0.3rem 0.55rem;
-		font-size: 0.8rem;
-		font-family: inherit;
-		cursor: pointer;
 	}
 
 	.more {

@@ -116,6 +116,33 @@ export function subscribeToHistory(
 }
 
 /**
+ * Subscribe to every set performed in `[from, to)`, for the calendar.
+ *
+ * Filters on `performedAt`, so the result is complete for the range whatever
+ * order sets were entered in. Sets saved before `performedAt` existed are not
+ * matched.
+ */
+export function subscribeToPeriod(
+	uid: string,
+	from: Date,
+	to: Date,
+	onChange: (workouts: Workout[]) => void,
+	onError: (error: Error) => void
+): () => void {
+	const q = query(
+		workoutsCollection(uid),
+		where('performedAt', '>=', Timestamp.fromDate(from)),
+		where('performedAt', '<', Timestamp.fromDate(to))
+	);
+
+	return onSnapshot(
+		q,
+		(snapshot) => onChange(toWorkouts(snapshot).sort((a, b) => time(a) - time(b))),
+		onError
+	);
+}
+
+/**
  * Subscribe to every set of one exercise, oldest first.
  *
  * Sorted on the client rather than with `orderBy('createdAt')`: equality on

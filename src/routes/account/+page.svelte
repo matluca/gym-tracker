@@ -4,6 +4,7 @@
 	import DeleteAccount from '#lib/components/DeleteAccount.svelte';
 	import LocaleSwitcher from '#lib/components/LocaleSwitcher.svelte';
 	import TimeFormatSwitcher from '#lib/components/TimeFormatSwitcher.svelte';
+	import WeekStartSwitcher from '#lib/components/WeekStartSwitcher.svelte';
 	import {
 		auth,
 		authErrorCode,
@@ -291,6 +292,11 @@
 	<section class="card language">
 		<h2>{t.timeFormat}</h2>
 		<TimeFormatSwitcher />
+	</section>
+
+	<section class="card language">
+		<h2>{t.weekStart}</h2>
+		<WeekStartSwitcher />
 	</section>
 
 	{#if isConfigured && auth.user}

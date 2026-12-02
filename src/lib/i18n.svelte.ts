@@ -19,6 +19,13 @@ export type Locale = (typeof LOCALES)[number];
 export const TIME_FORMATS = ['auto', '12', '24'] as const;
 export type TimeFormat = (typeof TIME_FORMATS)[number];
 
+/** Which weekday starts a calendar week. Matches `Date.getDay()`: 0 is Sunday. */
+export const FIRST_DAYS = ['auto', 'mon', 'sun'] as const;
+export type FirstDayPreference = (typeof FIRST_DAYS)[number];
+export type WeekStart = 0 | 1;
+
+const FIRST_DAY_BY_LOCALE: Record<Locale, WeekStart> = { en: 0, de: 1 };
+
 const en = {
 	appTitle: 'PuspFit',
 	appDescription: 'A simple offline-capable workout log.',
@@ -26,6 +33,9 @@ const en = {
 	timeFormat: 'Time format',
 	timeFormatAuto: 'Auto',
 	timeFormatAutoHint: 'Follow the language',
+	weekStart: 'Week starts on',
+	weekStartAuto: 'Auto',
+	weekStartAutoHint: 'Follow the language',
 	offline: 'Offline — changes sync when you reconnect',
 	authFailed: 'Auth failed.',
 	authHint:
@@ -163,7 +173,13 @@ const en = {
 	installIosSteps: 'Tap {share} in Safari, then “Add to Home Screen”.',
 	installIosShare: 'Share',
 	installIosOther: 'To install it, open this page in Safari, tap Share, then “Add to Home Screen”.',
-	dismiss: 'Dismiss'
+	dismiss: 'Dismiss',
+	viewList: 'List',
+	viewCalendar: 'Calendar',
+	previousMonth: 'Previous month',
+	nextMonth: 'Next month',
+	calendarHint: 'Tap a day to see what you trained.',
+	noTrainingOnDay: 'No training logged on this day.'
 };
 
 type Messages = typeof en;
@@ -175,6 +191,9 @@ const de: Messages = {
 	timeFormat: 'Uhrzeitformat',
 	timeFormatAuto: 'Auto',
 	timeFormatAutoHint: 'Wie die Sprache',
+	weekStart: 'Woche beginnt am',
+	weekStartAuto: 'Auto',
+	weekStartAutoHint: 'Wie die Sprache',
 	offline: 'Offline – Änderungen werden synchronisiert, sobald du wieder online bist',
 	authFailed: 'Anmeldung fehlgeschlagen.',
 	authHint:
@@ -313,7 +332,13 @@ const de: Messages = {
 	installIosSteps: 'Tippe in Safari auf {share} und dann auf „Zum Home-Bildschirm“.',
 	installIosShare: 'Teilen',
 	installIosOther: 'Öffne diese Seite zum Installieren in Safari, tippe auf Teilen und dann auf „Zum Home-Bildschirm“.',
-	dismiss: 'Schließen'
+	dismiss: 'Schließen',
+	viewList: 'Liste',
+	viewCalendar: 'Kalender',
+	previousMonth: 'Vorheriger Monat',
+	nextMonth: 'Nächster Monat',
+	calendarHint: 'Tippe auf einen Tag, um dein Training zu sehen.',
+	noTrainingOnDay: 'An diesem Tag ist kein Training eingetragen.'
 };
 
 const messages: Record<Locale, Messages> = { en, de };
@@ -356,6 +381,23 @@ function detectTimeFormat(): TimeFormat {
 
 let currentTimeFormat = $state<TimeFormat>(detectTimeFormat());
 
+const FIRST_DAY_KEY = 'firstDay';
+
+function detectFirstDay(): FirstDayPreference {
+	if (typeof window === 'undefined') return 'auto';
+	try {
+		const stored = localStorage.getItem(FIRST_DAY_KEY);
+		if ((FIRST_DAYS as readonly (string | null)[]).includes(stored)) {
+			return stored as FirstDayPreference;
+		}
+	} catch {
+		// Storage can be unavailable (private mode, blocked site data).
+	}
+	return 'auto';
+}
+
+let currentFirstDay = $state<FirstDayPreference>(detectFirstDay());
+
 /**
  * Read `i18n.t.someKey` in markup; it re-renders when `i18n.locale` changes.
  */
@@ -384,6 +426,23 @@ export const i18n = {
 		} catch {
 			// Not fatal — the choice just won't survive a reload.
 		}
+	},
+	get firstDayPreference(): FirstDayPreference {
+		return currentFirstDay;
+	},
+	set firstDayPreference(next: FirstDayPreference) {
+		currentFirstDay = next;
+		try {
+			localStorage.setItem(FIRST_DAY_KEY, next);
+		} catch {
+			// Not fatal — the choice just won't survive a reload.
+		}
+	},
+	/** The weekday that starts a week: the explicit choice, else the language's convention. */
+	get firstDay(): WeekStart {
+		if (currentFirstDay === 'mon') return 1;
+		if (currentFirstDay === 'sun') return 0;
+		return FIRST_DAY_BY_LOCALE[current];
 	},
 	/**
 	 * `Intl.DateTimeFormat` options for a short time of day that honour the
