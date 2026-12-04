@@ -140,3 +140,7 @@ renders so the app paints before the SDK lands.
   config changes.
 - Add an install prompt by capturing `beforeinstallprompt`.
 - Add rules tests with `@firebase/rules-unit-testing` once you have a JRE available.
+
+## License
+
+Licensed under the GNU General Public License v3.0 only. See [LICENSE](LICENSE).
