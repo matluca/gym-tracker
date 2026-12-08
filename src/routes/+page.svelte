@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -92,6 +92,27 @@
 			i18n.locale
 		)
 	);
+
+	const lastSet = $derived(workouts.find((w) => w.exercise === exercise.trim()));
+
+	// Fills the numbers from the selected exercise's last set. Runs again when
+	// the exercise changes, and when history arrives while both fields are still
+	// empty, so a value typed by hand is never overwritten.
+	let prefilledFor: string | null = null;
+	$effect(() => {
+		const name = exercise.trim();
+		const last = lastSet;
+		untrack(() => {
+			if (name !== prefilledFor) {
+				prefilledFor = name;
+				weight = last?.weight ?? null;
+				reps = last?.reps ?? null;
+			} else if (weight === null && reps === null && last) {
+				weight = last.weight;
+				reps = last.reps;
+			}
+		});
+	});
 
 	const canSubmit = $derived(
 		exercise.trim().length > 0 &&
@@ -193,9 +214,8 @@
 				reps: reps as number,
 				performedAt: atCurrentTime(date)
 			});
-			// Exercise stays selected for the next set; only the numbers reset.
-			weight = null;
-			reps = null;
+			// Exercise and numbers stay: the saved set is now the last one, so the
+			// fields already match what the next set will likely be.
 		} catch (error) {
 			saveError = error instanceof Error ? error.message : String(error);
 		} finally {
