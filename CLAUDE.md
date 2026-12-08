@@ -34,7 +34,7 @@ emulator is the highest-value place to start — the rules carry real logic.
 ## Architecture
 
 A SvelteKit 3 / Svelte 5 app compiled to a static SPA, served by Firebase Hosting, with
-Firestore for data and Firebase Auth (anonymous, upgradable to email + password) for identity. There is no server of ours at
+Firestore for data and Firebase Auth (email + password) for identity, with access by allowlist. There is no server of ours at
 runtime. See `README.md` for first-time Firebase project setup.
 
 ### Config lives in `vite.config.ts`, not `svelte.config.js`
@@ -184,37 +184,49 @@ localStorage on purpose.
 signs in and looks right. The chart is hand-rolled SVG (`ProgressChart.svelte`) to keep a
 charting library out of the bundle; the stats maths is in `src/lib/progress.ts`.
 
-### Reactive auth state
+### Reactive auth state and access
 
 `src/lib/firebase/auth.svelte.ts` holds a `$state` object exported as `auth`. The
 `.svelte.ts` extension is what allows runes outside a component — the compiler only
 processes rune syntax in `.svelte` and `.svelte.ts` files, so renaming it breaks the
-module. `initAuth()` is idempotent and signs in anonymously when no user is present.
+module. `initAuth()` is idempotent and does not sign anyone in: with nobody signed in, the
+gate asks for an account.
 
-Every visitor starts anonymous, which gives a stable uid with no signup friction. The
-Account tab (`/account`) upgrades it:
+Access is by invitation. The app is usable only when all of these hold (see `hasAccess` in
+`+layout.svelte`): a non-anonymous user, `auth.emailVerified`, and `auth.approved === true`.
+Otherwise `AccessGate.svelte` takes the place of the app and shows sign in / create account,
+the verification step, or the waiting screen.
 
-- **Create account** → `linkWithCredential` on the anonymous user. Same uid, so nothing
-  moves. Then a verification email is sent (unverified accounts still work).
-- **Sign in** to an existing account switches uid. `signIn` first snapshots the anonymous
-  user's data (`migrate.ts`) — it must, because afterwards the rules deny reading it — then
-  replays it under the new uid. The copies get a fresh `createdAt` and keep the training
-  date in `performedAt`. The anonymous originals are orphaned, not deleted.
-- **Sign out** → `onAuthStateChanged` sees no user and signs in anonymously again, so the
-  app always has a uid.
-- **Delete account** (`deleteAccount`, `DeleteAccount.svelte`, also offered to anonymous
-  users as "Delete my data") → re-authenticate with the password (email accounts), delete
-  every doc under `users/{uid}` (`deleteUserData`, awaited), *then* `deleteUser`. Order
-  matters: once the auth user is gone the rules lock everyone out of the data, so a failure
-  after that point would orphan it. Ends on a fresh anonymous session like sign-out.
+- `auth.approved` mirrors the document `allowlist/{email}` through a live `onSnapshot`
+  listener (`watchApproval`). `null` means unknown, which covers offline cache misses.
+- Emails are lowercased on create and sign in, because allowlist document IDs are lowercase.
+- **Create account** → `linkWithCredential` when an anonymous session exists (same uid, so
+  nothing moves), otherwise `createUserWithEmailAndPassword`. A verification email follows.
+- **Re-check** (`recheckAccess`, on focus and from the gate's buttons) reloads the user and
+  force-refreshes the ID token. The rules read `email_verified` from the token, and
+  `reload()` alone doesn't update it.
+- **Sign in** to an existing account switches uid. `signIn` first snapshots an anonymous
+  session's data (`migrate.ts`), because afterwards the rules deny reading it, then replays
+  it under the new uid. The anonymous originals are orphaned, not deleted.
+- **Sign out** → `onAuthStateChanged` sees no user and the gate shows.
+- **Delete account** (`deleteAccount`, `DeleteAccount.svelte`) → re-authenticate with the
+  password (email accounts), delete every doc under `users/{uid}` (`deleteUserData`,
+  awaited), *then* `deleteUser`. Order matters: once the auth user is gone the rules lock
+  everyone out of the data, so a failure after that point would orphan it. Also offered on
+  the gate to unapproved users and to leftover anonymous sessions ("Delete my data").
   **Adding a new per-user collection means adding it to `deleteUserData` too.**
 
-Read `auth.isAnonymous` / `auth.email` / `auth.emailVerified`, not `auth.user.*`: the
-`User` is a class instance mutated in place by linking and `reload()`, so its fields
-aren't reactive. Map new Firebase error codes in `authErrors` in `i18n.svelte.ts`.
+The rules gate writes on `isApproved()` (verified token + allowlist entry). Reads and
+deletes stay open to the owner, so a revoked person can still delete their own data.
+**Adding a new per-user collection means adding its create/update to `isApproved()` too.**
 
-Email/Password must be enabled in the Firebase Console (Authentication → Sign-in method),
-or every attempt fails with `operation-not-allowed`.
+Read `auth.isAnonymous` / `auth.email` / `auth.emailVerified` / `auth.approved`, not
+`auth.user.*`: the `User` is a class instance mutated in place by linking and `reload()`, so
+its fields aren't reactive. Map new Firebase error codes in `authErrors` in `i18n.svelte.ts`.
+
+Anonymous sign-in must stay **off** in the Firebase Console. Email/Password must be **on**,
+or every attempt fails with `operation-not-allowed`. Approvals and revocations are done by
+hand in the `allowlist` collection (see README, "Approving users").
 
 ### Privacy notice
 

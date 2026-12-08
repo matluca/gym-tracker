@@ -5,12 +5,15 @@
  * `auth` and read its fields directly in markup — the object is deeply
  * reactive, so mutating a property re-renders readers.
  *
- * Every visitor starts on an anonymous account. Email + password is an
- * upgrade on top: `createAccount` links a credential to the anonymous user
- * (same uid, so all data stays put), `signIn` switches to an existing
- * account and copies this device's anonymous data across.
+ * Access is by invitation. A person needs an email account, a verified
+ * address and an entry in the `allowlist` collection (see firestore.rules).
+ * Anonymous sign-in is off in the Firebase Console. An anonymous session left
+ * over from before that is still read here, so its data can be moved into an
+ * account: `createAccount` links a credential to it (same uid, so nothing
+ * moves) and `signIn` copies it across.
  */
 import {
+	createUserWithEmailAndPassword,
 	deleteUser,
 	EmailAuthProvider,
 	linkWithCredential,
@@ -19,11 +22,11 @@ import {
 	reload,
 	sendEmailVerification,
 	sendPasswordResetEmail,
-	signInAnonymously,
 	signInWithEmailAndPassword,
 	signOut,
 	type User
 } from 'firebase/auth';
+import { doc, onSnapshot, type Unsubscribe } from 'firebase/firestore';
 import { FirebaseError } from 'firebase/app';
 
 import { getFirebase } from './client';
@@ -41,13 +44,18 @@ export const auth = $state<{
 	isAnonymous: boolean;
 	email: string | null;
 	emailVerified: boolean;
+	/** Whether the signed-in address has an allowlist entry. Null until known. */
+	approved: boolean | null;
+	approvalError: string | null;
 }>({
 	user: null,
 	loading: true,
 	error: null,
 	isAnonymous: true,
 	email: null,
-	emailVerified: false
+	emailVerified: false,
+	approved: null,
+	approvalError: null
 });
 
 function sync(user: User | null): void {
@@ -55,14 +63,45 @@ function sync(user: User | null): void {
 	auth.isAnonymous = user?.isAnonymous ?? true;
 	auth.email = user?.email ?? null;
 	auth.emailVerified = user?.emailVerified ?? false;
+	watchApproval(user);
+}
+
+let watchedEmail: string | null = null;
+let stopWatching: Unsubscribe | null = null;
+
+/**
+ * Follow the allowlist entry for the signed-in address. A live listener, so a
+ * grant or revocation shows without a reload. Offline it answers from cache.
+ */
+function watchApproval(user: User | null): void {
+	const email = user && !user.isAnonymous ? user.email : null;
+	if (email === watchedEmail) return;
+	watchedEmail = email;
+	stopWatching?.();
+	stopWatching = null;
+	auth.approved = null;
+	auth.approvalError = null;
+	if (!email) return;
+
+	stopWatching = onSnapshot(
+		doc(getFirebase().db, 'allowlist', email),
+		(snapshot) => {
+			// A cache miss while offline says nothing about the entry itself.
+			if (snapshot.metadata.fromCache && !snapshot.exists()) return;
+			auth.approved = snapshot.exists();
+			auth.approvalError = null;
+		},
+		(error) => {
+			auth.approvalError = describe(error);
+		}
+	);
 }
 
 let started = false;
 
 /**
- * Begin watching auth state, signing in anonymously if nobody is signed in —
- * including straight after `signOutUser()`, which lands on a fresh, empty
- * anonymous account.
+ * Begin watching auth state. Nobody is signed in on first visit, and the
+ * gate asks them to sign in or create an account.
  */
 export function initAuth(): void {
 	if (started) return;
@@ -76,13 +115,6 @@ export function initAuth(): void {
 			(user) => {
 				sync(user);
 				auth.loading = false;
-
-				if (!user) {
-					signInAnonymously(firebaseAuth).catch((error: unknown) => {
-						auth.error = describe(error);
-						auth.loading = false;
-					});
-				}
 			},
 			(error) => {
 				auth.error = describe(error);
@@ -100,23 +132,26 @@ export function setAuthLanguage(locale: string): void {
 	getFirebase().auth.languageCode = locale;
 }
 
+/** Addresses are stored and matched in lowercase, as the allowlist entries are. */
+function normaliseEmail(email: string): string {
+	return email.trim().toLowerCase();
+}
+
 /**
- * Turn the current anonymous account into an email + password one. The uid
- * is unchanged, so every set and custom exercise carries over untouched.
+ * Create an account. An anonymous session is linked instead of replaced, so
+ * its uid and any data logged on this device carry over.
  */
 export async function createAccount(email: string, password: string): Promise<void> {
 	const { auth: firebaseAuth } = getFirebase();
-	const user = firebaseAuth.currentUser;
-	if (!user) throw new Error('Not signed in.');
+	const address = normaliseEmail(email);
+	const current = firebaseAuth.currentUser;
 
-	const { user: linked } = await linkWithCredential(
-		user,
-		EmailAuthProvider.credential(email, password)
-	);
-	// Linking keeps the same user, so onAuthStateChanged doesn't fire.
-	sync(linked);
+	const user = current
+		? (await linkWithCredential(current, EmailAuthProvider.credential(address, password))).user
+		: (await createUserWithEmailAndPassword(firebaseAuth, address, password)).user;
+	sync(user);
 	// Best effort: the account works either way, and there's a resend button.
-	await sendEmailVerification(linked).catch(() => {});
+	await sendEmailVerification(user).catch(() => {});
 }
 
 /**
@@ -134,7 +169,11 @@ export async function signIn(
 	// Must be read before switching: afterwards the rules deny access to it.
 	const pending = previous?.isAnonymous ? await readUserData(previous.uid) : null;
 
-	const { user } = await signInWithEmailAndPassword(firebaseAuth, email, password);
+	const { user } = await signInWithEmailAndPassword(
+		firebaseAuth,
+		normaliseEmail(email),
+		password
+	);
 	sync(user);
 
 	if (!pending || (pending.workouts.length === 0 && pending.exercises.length === 0)) {
@@ -145,7 +184,7 @@ export async function signIn(
 
 export async function resetPassword(email: string): Promise<void> {
 	const { auth: firebaseAuth } = getFirebase();
-	await sendPasswordResetEmail(firebaseAuth, email);
+	await sendPasswordResetEmail(firebaseAuth, normaliseEmail(email));
 }
 
 export async function resendVerification(): Promise<void> {
@@ -153,18 +192,23 @@ export async function resendVerification(): Promise<void> {
 	if (user) await sendEmailVerification(user);
 }
 
-/** Re-fetch the user, e.g. to pick up a verification done in another tab. */
-export async function refreshUser(): Promise<void> {
+/**
+ * Re-check whether access has been granted: pick up a verification, then
+ * refresh the ID token, because the rules read `email_verified` from the
+ * token and `reload()` alone doesn't update it.
+ */
+export async function recheckAccess(): Promise<void> {
 	const user = getFirebase().auth.currentUser;
 	if (!user) return;
 	await reload(user);
+	if (!user.isAnonymous) await user.getIdToken(true);
+	watchedEmail = null;
 	sync(user);
 }
 
 /**
  * Permanently delete the current user: all their Firestore data, then the
- * auth account. `onAuthStateChanged` then sees no user and signs in a fresh
- * anonymous one, so the app keeps working.
+ * auth account. `onAuthStateChanged` then sees no user and the gate takes over.
  *
  * Email accounts must re-enter their password first. Firebase refuses to
  * delete an account without a recent sign-in, and asking up front avoids

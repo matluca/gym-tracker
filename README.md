@@ -11,7 +11,7 @@ Firebase Hosting, with Firestore for data and Firebase Auth for identity.
 | Build         | `@sveltejs/adapter-static` → SPA, no server at runtime       |
 | Hosting       | Firebase Hosting (static + catch-all rewrite)                |
 | Data          | Cloud Firestore, with the IndexedDB offline cache enabled    |
-| Auth          | Firebase Auth — anonymous by default, email + password opt-in |
+| Auth          | Firebase Auth — email + password, access by allowlist        |
 | Offline shell | Hand-rolled service worker via SvelteKit's `$app/manifest`   |
 
 ## Setup
@@ -25,8 +25,8 @@ In the [Firebase Console](https://console.firebase.google.com):
 1. Create a project (or reuse one).
 2. **Build → Firestore Database → Create database.** Pick a region close to you. Start in
    **production mode** — the rules in `firestore.rules` replace the defaults on first deploy.
-3. **Build → Authentication → Get started → Sign-in method.** Enable **Anonymous** and
-   **Email/Password** (leave "Email link" off).
+3. **Build → Authentication → Get started → Sign-in method.** Enable **Email/Password**
+   (leave "Email link" off). Leave **Anonymous** off.
 4. **Project settings → General → Your apps → Add app → Web.** Register it, then copy the
    `firebaseConfig` values from the "SDK setup and configuration" panel.
 
@@ -70,6 +70,21 @@ npm run deploy              # builds, then deploys hosting + Firestore rules
 Deploy the rules before or with the first release — an un-deployed rules file means the
 console defaults are still in force.
 
+### 5. Approving users
+
+Access is by invitation. Someone who creates an account can't use the app until:
+
+1. they have confirmed their email address, and
+2. an entry exists in the `allowlist` collection whose **document ID is their email address
+   in lowercase**.
+
+To approve someone, open **Firestore Database** in the Firebase Console, create the
+`allowlist` collection if it doesn't exist yet, and add a document with the address as its ID.
+The field values don't matter. To revoke access, delete the document. Their data stays in
+place, but they can no longer add or change sets.
+
+Because the rules check the allowlist, approvals take effect without a redeploy.
+
 ## Scripts
 
 | Script                 | What it does                                   |
@@ -98,8 +113,8 @@ src/
     +page.svelte               the whole app today
   lib/firebase/
     client.ts                  lazy singletons; offline cache; emulator wiring
-    auth.svelte.ts             rune-backed auth state; anonymous + email/password
-    migrate.ts                 copy anonymous data into an account on sign-in
+    auth.svelte.ts             rune-backed auth state; email/password + allowlist watch
+    migrate.ts                 copy data from an older anonymous session into an account
     workouts.ts                Firestore reads/writes for users/{uid}/workouts
 static/
   manifest.webmanifest

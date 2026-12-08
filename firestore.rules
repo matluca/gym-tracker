@@ -5,6 +5,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Who may write data: a verified email account whose address has an entry
+    // in `allowlist`. The entries are added by hand in the Firebase Console.
+    // Reads and deletes stay open to the owner, so someone whose access is
+    // revoked can still delete their own data.
+    function isApproved() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowlist/$(request.auth.token.email));
+    }
+
+    // Lets the app show whether its signed-in address has been approved.
+    match /allowlist/{email} {
+      allow get: if request.auth != null && request.auth.token.email == email;
+      allow list, create, update, delete: if false;
+    }
+
     match /users/{userId}/workouts/{workoutId} {
       // Ownership: you can only ever touch documents under your own uid.
       function isOwner() {
@@ -55,8 +71,8 @@ service cloud.firestore {
       }
 
       allow read, delete: if isOwner();
-      allow create: if isOwner() && isValidWorkout();
-      allow update: if isOwner() && isValidEdit();
+      allow create: if isOwner() && isApproved() && isValidWorkout();
+      allow update: if isOwner() && isApproved() && isValidEdit();
     }
 
     // Custom exercises a user has added to their picker. The built-in list
@@ -77,7 +93,7 @@ service cloud.firestore {
       }
 
       allow read, delete: if isOwner();
-      allow create: if isOwner() && isValidExercise();
+      allow create: if isOwner() && isApproved() && isValidExercise();
       allow update: if false;
     }
 

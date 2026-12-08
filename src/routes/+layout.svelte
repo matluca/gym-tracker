@@ -4,13 +4,23 @@
 	// install prompt reads.
 	import { onMount } from 'svelte';
 
+	import AccessGate from '#lib/components/AccessGate.svelte';
 	import TabBar from '#lib/components/TabBar.svelte';
-	import { initAuth, setAuthLanguage } from '#lib/firebase/auth.svelte.js';
+	import { auth, initAuth, setAuthLanguage } from '#lib/firebase/auth.svelte.js';
 	import { isConfigured } from '#lib/firebase/client.js';
 	import { i18n } from '#lib/i18n.svelte.js';
 	import { initInstall } from '#lib/install.svelte.js';
 
 	let { children } = $props();
+
+	// Without Firebase configured, the pages show the setup notice themselves.
+	const hasAccess = $derived(
+		!isConfigured ||
+			(auth.user !== null &&
+				!auth.isAnonymous &&
+				auth.emailVerified &&
+				auth.approved === true)
+	);
 
 	// Here rather than in a page so a deep link straight to any route still
 	// signs in. initAuth() is idempotent.
@@ -31,10 +41,13 @@
 	});
 </script>
 
-{@render children()}
-
-{#if isConfigured}
-	<TabBar />
+{#if hasAccess}
+	{@render children()}
+	{#if isConfigured}
+		<TabBar />
+	{/if}
+{:else}
+	<AccessGate />
 {/if}
 
 <style>

@@ -16,7 +16,7 @@
 	const t = $derived(i18n.t);
 	const de = $derived(i18n.locale === 'de');
 
-	const LAST_UPDATED = '2026-12-02';
+	const LAST_UPDATED = '2026-12-08';
 
 	const updated = $derived(
 		new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'long' }).format(
@@ -47,31 +47,23 @@
 			</p>
 
 			<h2>2. Welche Daten wir verarbeiten</h2>
-			<h3>Nutzung ohne Konto</h3>
+			<h3>Konto und Zugang</h3>
 			<p>
-				Beim ersten Öffnen legt die App automatisch ein anonymes Konto an. Dafür wird eine zufällige
-				Kennung (User-ID) erzeugt. Name oder E-Mail-Adresse werden dabei nicht erhoben. Mit dieser
-				Kennung werden gespeichert:
-			</p>
-			<ul>
-				<li>
-					deine eingetragenen Sätze: Übung, Gewicht, Wiederholungen, Trainingsdatum und der Zeitpunkt
-					der Eingabe,
-				</li>
-				<li>die Namen von Übungen, die du selbst hinzufügst.</li>
-			</ul>
-
-			<h3>Nutzung mit Konto</h3>
-			<p>
-				Wenn du ein Konto erstellst, verarbeiten wir zusätzlich deine E-Mail-Adresse, dein Passwort
-				und ob deine E-Mail-Adresse bestätigt ist. Das Passwort wird von Firebase Authentication nur
-				in verschlüsselter (gehashter) Form gespeichert und ist für uns nicht einsehbar. An deine
+				Die App ist nur auf Einladung nutzbar. Für die Nutzung brauchst du ein Konto mit deiner
+				E-Mail-Adresse. Wir verarbeiten dafür deine E-Mail-Adresse, dein Passwort und ob deine
+				E-Mail-Adresse bestätigt ist. Das Passwort wird von Firebase Authentication nur in
+				verschlüsselter (gehashter) Form gespeichert und ist für uns nicht einsehbar. An deine
 				E-Mail-Adresse senden wir ausschließlich Nachrichten, die für das Konto nötig sind
 				(Bestätigung der Adresse, Zurücksetzen des Passworts), keinen Newsletter.
 			</p>
 			<p>
-				Meldest du dich auf einem Gerät an, auf dem du vorher ohne Konto trainiert hast, werden diese
-				Sätze in dein Konto kopiert.
+				Ob dein Konto freigegeben ist, halten wir in einer Liste fest, in der die E-Mail-Adressen
+				freigegebener Personen stehen und die nur wir pflegen. Die App liest diesen Eintrag, um dir
+				Zugang zu gewähren. Ohne Freigabe kannst du keine Daten speichern.
+			</p>
+			<p>
+				Hast du die App früher ohne Konto genutzt, kannst du die dort gespeicherten Sätze beim
+				Anmelden in dein Konto übernehmen lassen.
 			</p>
 
 			<h3>Technische Daten</h3>
@@ -142,10 +134,11 @@
 					verschwinden sie nach dessen Angaben innerhalb von 180 Tagen.
 				</li>
 				<li>
-					Ohne Konto kannst du deine Daten im Konto-Tab unter „Meine Daten löschen“ entfernen. Wenn du
-					dich abmeldest oder die Websitedaten deines Browsers löschst, bevor du das tust, ist ein
-					anonymes Konto nicht mehr erreichbar; die zugehörigen Daten bleiben dann gespeichert, bis du
-					ihre Löschung verlangst.
+					Hast du die App früher ohne Konto genutzt, kannst du diese Daten im Anmeldebildschirm unter
+					„Meine Daten löschen“ entfernen, solange die Sitzung auf diesem Gerät besteht. Wenn du dich
+					abmeldest oder die Websitedaten deines Browsers löschst, bevor du das tust, ist dieses Konto
+					nicht mehr erreichbar; die zugehörigen Daten bleiben dann gespeichert, bis du ihre Löschung
+					verlangst.
 				</li>
 				<li>Technische Protokolle werden nach kurzer Zeit automatisch gelöscht (siehe Abschnitt 2).</li>
 			</ul>
@@ -163,9 +156,7 @@
 				</li>
 			</ul>
 			<p>
-				Wenn du uns dafür kontaktierst: Bei einem Konto genügt die E-Mail-Adresse, mit der du
-				angemeldet bist. Bei anonymer Nutzung gib bitte die Kennung an, die im Konto-Tab angezeigt
-				wird, damit wir deine Daten finden.
+				Wenn du uns dafür kontaktierst, genügt die E-Mail-Adresse, mit der du angemeldet bist.
 			</p>
 			<p>
 				Außerdem hast du das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren,
@@ -190,26 +181,22 @@
 			</p>
 
 			<h2>2. What data we process</h2>
-			<h3>Using the app without an account</h3>
+			<h3>Account and access</h3>
 			<p>
-				When you first open the app, it automatically creates an anonymous account with a random
-				identifier (user ID). No name or email address is collected. Stored under this identifier:
-			</p>
-			<ul>
-				<li>the sets you log: exercise, weight, reps, training date, and when you entered them,</li>
-				<li>the names of exercises you add yourself.</li>
-			</ul>
-
-			<h3>Using the app with an account</h3>
-			<p>
-				If you create an account, we also process your email address, your password, and whether
-				your email address is confirmed. Firebase Authentication stores the password only in
-				encrypted (hashed) form; we cannot see it. We only send account emails to your address
-				(address confirmation, password reset), never newsletters.
+				The app is invite-only. To use it you need an account with your email address. We process
+				your email address, your password, and whether your email address is confirmed. Firebase
+				Authentication stores the password only in encrypted (hashed) form; we cannot see it. We
+				only send account emails to your address (address confirmation, password reset), never
+				newsletters.
 			</p>
 			<p>
-				If you sign in on a device where you previously trained without an account, those sets are
-				copied into your account.
+				Whether your account is approved is recorded in a list of approved email addresses that only
+				we maintain. The app reads that entry to decide whether to give you access. Without approval
+				you cannot store any data.
+			</p>
+			<p>
+				If you used the app without an account before, you can have the sets stored there copied into
+				your account when you sign in.
 			</p>
 
 			<h3>Technical data</h3>
@@ -275,9 +262,10 @@
 					its backups within 180 days.
 				</li>
 				<li>
-					Without an account, you can remove your data on the Account tab under “Delete my data”. If
-					you sign out or clear your browser's site data before doing so, an anonymous account can no
-					longer be reached; its data then stays stored until you ask us to delete it.
+					If you used the app without an account before, you can remove that data on the sign-in
+					screen under “Delete my data”, as long as the session on this device still exists. If you
+					sign out or clear your browser's site data before doing so, that account can no longer be
+					reached; its data then stays stored until you ask us to delete it.
 				</li>
 				<li>Technical logs are deleted automatically after a short time (see section 2).</li>
 			</ul>
@@ -295,9 +283,7 @@
 				</li>
 			</ul>
 			<p>
-				When you contact us about them: with an account, the email address you sign in with is
-				enough. For anonymous use, please include the identifier shown on the Account tab so we can
-				find your data.
+				When you contact us about them, the email address you sign in with is enough.
 			</p>
 			<p>
 				You also have the right to lodge a complaint with a data protection supervisory authority, in

@@ -39,7 +39,7 @@ const en = {
 	offline: 'Offline — changes sync when you reconnect',
 	authFailed: 'Auth failed.',
 	authHint:
-		'If this says the sign-in method is disabled, enable Anonymous under Firebase Console → Authentication → Sign-in method.',
+		'If this says the sign-in method is disabled, enable Email/Password under Firebase Console → Authentication → Sign-in method.',
 	signingIn: 'Signing in…',
 	logSet: 'Log a set',
 	locker: 'Locker',
@@ -71,9 +71,15 @@ const en = {
 	pickerExercises: 'Exercises',
 	tabLog: 'Log',
 	account: 'Account',
-	accountGuestTitle: 'Save your training',
+	accountGuestTitle: 'Request access',
 	accountGuestBody:
-		'You’re using the app without an account, so your data only lives in this browser. Create an account to keep it safe and use it on other devices.',
+		'This app is invite-only. Create an account with your email and confirm the address. You can use the app once the owner has approved it.',
+	checkingAccess: 'Checking your access…',
+	awaitingApprovalTitle: 'Waiting for approval',
+	awaitingApprovalBody:
+		'Your email is confirmed, but this app is invite-only and your account hasn’t been approved yet. You’ll get access as soon as it has.',
+	accessCheckFailed: 'Couldn’t check your access.',
+	checkAgain: 'Check again',
 	createAccount: 'Create account',
 	signIn: 'Sign in',
 	signOut: 'Sign out',
@@ -94,8 +100,7 @@ const en = {
 	signInMergeNote: 'Sets logged on this device without an account will be copied into it.',
 	copied: (sets: number) =>
 		sets === 1 ? 'Copied 1 set from this device.' : `Copied ${sets} sets from this device.`,
-	signOutNote: 'Signing out starts a fresh, empty session on this device. Your data stays in your account.',
-	guestBadge: 'Not saved — create an account',
+	signOutNote: 'Signing out leaves the app on this device. Your data stays in your account.',
 	authErrors: {
 		'invalid-email': 'That email address doesn’t look right.',
 		'email-already-in-use': 'There’s already an account with that email. Sign in instead.',
@@ -197,7 +202,7 @@ const de: Messages = {
 	offline: 'Offline – Änderungen werden synchronisiert, sobald du wieder online bist',
 	authFailed: 'Anmeldung fehlgeschlagen.',
 	authHint:
-		'Wenn hier steht, dass die Anmeldemethode deaktiviert ist, aktiviere „Anonymous“ unter Firebase Console → Authentication → Sign-in method.',
+		'Wenn hier steht, dass die Anmeldemethode deaktiviert ist, aktiviere „Email/Password“ unter Firebase Console → Authentication → Sign-in method.',
 	signingIn: 'Anmeldung läuft…',
 	logSet: 'Satz eintragen',
 	locker: 'Spind',
@@ -229,9 +234,15 @@ const de: Messages = {
 	pickerExercises: 'Übungen',
 	tabLog: 'Eintragen',
 	account: 'Konto',
-	accountGuestTitle: 'Training sichern',
+	accountGuestTitle: 'Zugang anfragen',
 	accountGuestBody:
-		'Du nutzt die App ohne Konto, deine Daten liegen also nur in diesem Browser. Erstelle ein Konto, um sie zu sichern und auf anderen Geräten zu nutzen.',
+		'Diese App ist nur auf Einladung nutzbar. Erstelle ein Konto mit deiner E-Mail-Adresse und bestätige sie. Du kannst die App nutzen, sobald der Betreiber dich freigegeben hat.',
+	checkingAccess: 'Dein Zugang wird geprüft…',
+	awaitingApprovalTitle: 'Warten auf Freigabe',
+	awaitingApprovalBody:
+		'Deine E-Mail-Adresse ist bestätigt, die App ist aber nur auf Einladung nutzbar und dein Konto wurde noch nicht freigegeben. Sobald das passiert ist, hast du Zugang.',
+	accessCheckFailed: 'Dein Zugang konnte nicht geprüft werden.',
+	checkAgain: 'Erneut prüfen',
 	createAccount: 'Konto erstellen',
 	signIn: 'Anmelden',
 	signOut: 'Abmelden',
@@ -253,9 +264,7 @@ const de: Messages = {
 	signInMergeNote: 'Sätze, die auf diesem Gerät ohne Konto eingetragen wurden, werden ins Konto übernommen.',
 	copied: (sets: number) =>
 		sets === 1 ? '1 Satz von diesem Gerät übernommen.' : `${sets} Sätze von diesem Gerät übernommen.`,
-	signOutNote:
-		'Beim Abmelden beginnt auf diesem Gerät eine neue, leere Sitzung. Deine Daten bleiben in deinem Konto.',
-	guestBadge: 'Nicht gesichert – Konto erstellen',
+	signOutNote: 'Beim Abmelden verlässt du die App auf diesem Gerät. Deine Daten bleiben in deinem Konto.',
 	authErrors: {
 		'invalid-email': 'Diese E-Mail-Adresse sieht nicht richtig aus.',
 		'email-already-in-use': 'Für diese E-Mail gibt es schon ein Konto. Melde dich stattdessen an.',
