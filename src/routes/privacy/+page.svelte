@@ -41,7 +41,7 @@
 
 			<h2>1. Überblick</h2>
 			<p>
-				PuspFit ist ein Trainingstagebuch. Wir verarbeiten nur die Daten, die für diese Funktion
+				PupsFit ist ein Trainingstagebuch. Wir verarbeiten nur die Daten, die für diese Funktion
 				nötig sind. Es gibt keine Werbung, kein Tracking, keine Analyse-Tools und keine Weitergabe
 				zu Marketingzwecken.
 			</p>
@@ -176,7 +176,7 @@
 
 			<h2>1. Overview</h2>
 			<p>
-				PuspFit is a workout log. We only process the data needed for that. There is no
+				PupsFit is a workout log. We only process the data needed for that. There is no
 				advertising, no tracking, no analytics, and no sharing of data for marketing.
 			</p>
 

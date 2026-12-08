@@ -1,6 +1,6 @@
 {
-	"name": "PuspFit",
-	"short_name": "PuspFit",
+	"name": "PupsFit",
+	"short_name": "PupsFit",
 	"description": "A simple offline-capable workout log.",
 	"id": "/",
 	"start_url": "/",

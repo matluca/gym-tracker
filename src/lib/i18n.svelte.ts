@@ -27,7 +27,7 @@ export type WeekStart = 0 | 1;
 const FIRST_DAY_BY_LOCALE: Record<Locale, WeekStart> = { en: 0, de: 1 };
 
 const en = {
-	appTitle: 'PuspFit',
+	appTitle: 'PupsFit',
 	appDescription: 'A simple offline-capable workout log.',
 	language: 'Language',
 	timeFormat: 'Time format',
@@ -171,7 +171,7 @@ const en = {
 	setCount: (n: number) => (n === 1 ? '1 set' : `${n} sets`),
 	inSessions: (n: number) => (n === 1 ? 'in 1 session' : `in ${n} sessions`),
 	chartLabel: (exercise: string, metric: string) => `${metric} over time for ${exercise}`,
-	installTitle: 'Install PuspFit',
+	installTitle: 'Install PupsFit',
 	installBody: 'Open it from your home screen like an app — full screen, and it works offline.',
 	installButton: 'Install',
 	// {share} is replaced by the Share icon and label.
@@ -190,7 +190,7 @@ const en = {
 type Messages = typeof en;
 
 const de: Messages = {
-	appTitle: 'PuspFit',
+	appTitle: 'PupsFit',
 	appDescription: 'Ein einfaches, offline-fähiges Trainingstagebuch.',
 	language: 'Sprache',
 	timeFormat: 'Uhrzeitformat',
@@ -335,7 +335,7 @@ const de: Messages = {
 	setCount: (n: number) => (n === 1 ? '1 Satz' : `${n} Sätze`),
 	inSessions: (n: number) => (n === 1 ? 'in 1 Einheit' : `in ${n} Einheiten`),
 	chartLabel: (exercise: string, metric: string) => `${metric} im Zeitverlauf für ${exercise}`,
-	installTitle: 'PuspFit installieren',
+	installTitle: 'PupsFit installieren',
 	installBody: 'Öffne sie wie eine App vom Home-Bildschirm – im Vollbild und auch offline.',
 	installButton: 'Installieren',
 	installIosSteps: 'Tippe in Safari auf {share} und dann auf „Zum Home-Bildschirm“.',
