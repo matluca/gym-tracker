@@ -24,6 +24,7 @@
 	import {
 		addWorkout,
 		deleteWorkout,
+		subscribeToExerciseHistory,
 		subscribeToWorkouts,
 		type Workout
 	} from '#lib/firebase/workouts.js';
@@ -93,7 +94,13 @@
 		)
 	);
 
-	const lastSet = $derived(workouts.find((w) => w.exercise === exercise.trim()));
+	// Every set of the selected exercise, so the prefill isn't limited to the
+	// recent-sets window. Tagged with its name so a stale list is never used.
+	let history = $state<{ exercise: string; sets: Workout[] } | null>(null);
+	const lastSet = $derived.by(() => {
+		const name = exercise.trim();
+		return history?.exercise === name ? history.sets.at(-1) : undefined;
+	});
 
 	// Fills the numbers from the selected exercise's last set. Runs again when
 	// the exercise changes, and when history arrives while both fields are still
@@ -166,6 +173,21 @@
 				listError = null;
 				seedSelection(next);
 			},
+			(error) => (listError = error.message)
+		);
+	});
+
+	$effect(() => {
+		const uid = auth.user?.uid;
+		const name = exercise.trim();
+		if (!uid || !name) {
+			history = null;
+			return;
+		}
+		return subscribeToExerciseHistory(
+			uid,
+			name,
+			(sets) => (history = { exercise: name, sets }),
 			(error) => (listError = error.message)
 		);
 	});
