@@ -27,7 +27,7 @@
 		"vite": "^8.4.1"
 	},
 	"dependencies": {
-		"firebase": "^13.4.0"
+		"firebase": "^13.5.1"
 	},
 	"imports": {
 		"#lib/*": "./src/lib/*"
